@@ -1,0 +1,12 @@
+{
+  "name": "우리는교회 자료공유",
+  "short_name": "자료공유",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0067AC",
+  "theme_color": "#0067AC",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

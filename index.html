@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0067AC">
+<title>우리는교회 자료공유</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="자료공유">
+<style>
+:root{--blue:#0067AC;--blue-d:#004F85;--sky:#E8F3FB;--ink:#1B2733;--gray:#6B7885;--line:#E3E8ED;--bg:#F4F7FA;--red:#D93B3B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg)}
+button{font-family:inherit;cursor:pointer;border:0}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.screen.on{display:flex}
+
+/* 입장 */
+#splash{background:linear-gradient(160deg,var(--blue) 0%,var(--blue-d) 100%);color:#fff;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none}
+.logo{width:96px;height:96px;border-radius:28px;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 28px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.logo svg{width:54px;height:54px}
+#splash h1{font-size:30px;margin:0 0 10px;letter-spacing:-.5px}
+#splash p{margin:0;opacity:.85;font-size:15px}
+.tap{position:absolute;bottom:calc(48px + env(safe-area-inset-bottom));font-size:14px;opacity:.8;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* 비밀번호 */
+#pin{background:#fff;align-items:center;justify-content:center;padding:24px}
+#pin h2{margin:0 0 6px;font-size:22px}
+#pin .sub{color:var(--gray);font-size:14px;margin-bottom:26px}
+.dots{display:flex;gap:14px;margin-bottom:10px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--blue);transition:.1s}
+.dots i.f{background:var(--blue)}
+.dots.err{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#pinMsg{height:20px;color:var(--red);font-size:13px;margin-bottom:14px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+.pad button{height:76px;border-radius:50%;background:var(--bg);font-size:26px;font-weight:600;color:var(--ink)}
+.pad button:active{background:var(--sky)}
+.pad .ghost{background:none;font-size:15px;color:var(--gray)}
+.back-link{margin-top:22px;background:none;color:var(--gray);font-size:14px}
+
+/* 상단바 */
+.bar{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.bar h2{margin:0;font-size:18px;flex:1}
+.bar button{background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px}
+.wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.inner{max-width:920px;margin:0 auto;padding:16px}
+
+/* 홈 */
+.hello{background:linear-gradient(160deg,var(--blue),var(--blue-d));color:#fff;padding:8px 20px 30px}
+.hello b{font-size:22px;display:block;margin-bottom:4px}
+.hello span{opacity:.85;font-size:14px}
+.menu{display:grid;gap:12px;margin-top:-18px}
+.mcard{background:#fff;border-radius:18px;padding:20px;display:flex;align-items:center;gap:16px;box-shadow:0 4px 14px rgba(0,50,100,.08);text-align:left;width:100%}
+.mcard:active{transform:scale(.99);background:var(--sky)}
+.mico{width:54px;height:54px;border-radius:16px;background:var(--sky);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.mcard b{font-size:18px;display:block;color:var(--ink)}
+.mcard small{color:var(--gray);font-size:13px}
+.mcard .arr{margin-left:auto;color:var(--blue);font-size:22px}
+
+/* 목록 */
+.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;margin-bottom:12px;background:#fff;font-family:inherit}
+.item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,50,100,.05)}
+.fico{width:44px;height:44px;border-radius:12px;background:var(--sky);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.info{flex:1;min-width:0;cursor:pointer}
+.info b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{color:var(--gray);font-size:12px}
+.acts{display:flex;gap:6px;flex-shrink:0}
+.acts button{background:var(--bg);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.acts .del{color:var(--red)}
+.empty{text-align:center;color:var(--gray);padding:60px 0;font-size:15px}
+
+/* 사진 */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.tabs button{white-space:nowrap;padding:9px 16px;border-radius:20px;background:#fff;color:var(--gray);font-size:14px;border:1px solid var(--line)}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.ph{aspect-ratio:1;background:#dde5ec;border-radius:10px;overflow:hidden;position:relative;cursor:pointer}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 버튼/모달 */
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));background:var(--blue);color:#fff;border-radius:28px;padding:16px 24px;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,103,172,.4);z-index:5}
+.fab:active{background:var(--blue-d)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto}
+@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
+.sheet h3{margin:0 0 16px;font-size:19px}
+.sheet label{display:block;font-size:13px;color:var(--gray);margin:14px 0 6px}
+.sheet input[type=text],.sheet select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
+.drop{border:2px dashed var(--blue);background:var(--sky);border-radius:14px;padding:26px 12px;text-align:center;color:var(--blue);font-weight:600;cursor:pointer}
+.chosen{font-size:13px;color:var(--gray);margin-top:8px;max-height:90px;overflow:auto}
+.row{display:flex;gap:10px;margin-top:20px}
+.row button{flex:1;padding:14px;border-radius:12px;font-size:16px;font-weight:700}
+.b1{background:var(--blue);color:#fff}
+.b2{background:var(--bg);color:var(--ink)}
+.b3{background:var(--red);color:#fff}
+.prog{height:8px;background:var(--line);border-radius:4px;margin-top:16px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .15s}
+.ptxt{font-size:13px;color:var(--gray);margin-top:6px;text-align:center;display:none}
+
+/* 사진 크게보기 */
+#lb{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:30}
+#lb.on{display:flex}
+#lb .top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;color:#fff;gap:8px}
+#lb .top span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .imgbox{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}
+#lb .bot{display:flex;gap:8px;justify-content:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#lb button{background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:11px 16px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:11px 18px;border-radius:22px;font-size:14px;display:none;z-index:50}
+</style>
+</head>
+<body>
+
+<!-- 입장 화면 -->
+<div id="splash" class="screen on">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#0067AC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M9 5h6"/><path d="M4 22V12l8-4 8 4v10"/><path d="M10 22v-5a2 2 0 0 1 4 0v5"/></svg>
+  </div>
+  <h1>우리는교회 자료공유</h1>
+  <p>예배 · 사진 · 사역 자료를 한 곳에서</p>
+  <div class="tap">화면을 터치하세요</div>
+</div>
+
+<!-- 비밀번호 -->
+<div id="pin" class="screen">
+  <h2>비밀번호 입력</h2>
+  <div class="sub">6자리 숫자를 입력하세요</div>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="pinMsg"></div>
+  <div class="pad" id="pad"></div>
+  <button class="back-link" onclick="show('splash')">처음으로</button>
+</div>
+
+<!-- 홈 -->
+<div id="home" class="screen">
+  <div class="bar"><h2>우리는교회 자료공유</h2><button onclick="logout()">나가기</button></div>
+  <div class="wrap">
+    <div class="hello"><b>무엇을 찾으세요?</b><span>항목을 선택해 주세요</span></div>
+    <div class="inner"><div class="menu">
+      <button class="mcard" onclick="openList('worship')"><div class="mico">🙏</div><div><b>예배 자료</b><small>PPT · PDF · 이미지 · 음악 · 영상</small></div><span class="arr">›</span></button>
+      <button class="mcard" onclick="openPhotos()"><div class="mico">📷</div><div><b>사진 자료</b><small>예배사진 · 부서사진 · 각종활동사진</small></div><span class="arr">›</span></button>
+      <button class="mcard" onclick="openList('ministry')"><div class="mico">📁</div><div><b>사역 자료</b><small>사역에 필요한 모든 파일</small></div><span class="arr">›</span></button>
+    </div></div>
+  </div>
+</div>
+
+<!-- 파일 목록 (예배/사역 공용) -->
+<div id="list" class="screen">
+  <div class="bar"><button onclick="show('home')">‹ 뒤로</button><h2 id="listTitle"></h2></div>
+  <div class="wrap"><div class="inner">
+    <input class="search" id="q" placeholder="파일 이름 검색" oninput="renderList()">
+    <div id="listBody"></div>
+    <div style="height:90px"></div>
+  </div></div>
+  <button class="fab" onclick="openUpload()">＋ 업로드</button>
+</div>
+
+<!-- 사진 -->
+<div id="photos" class="screen">
+  <div class="bar"><button onclick="show('home')">‹ 뒤로</button><h2>사진 자료</h2></div>
+  <div class="wrap"><div class="inner">
+    <div class="tabs" id="tabs"></div>
+    <div id="photoBody"></div>
+    <div style="height:90px"></div>
+  </div></div>
+  <button class="fab" onclick="openUpload()">＋ 업로드</button>
+</div>
+
+<!-- 업로드 모달 -->
+<div class="modal" id="upModal">
+  <div class="sheet">
+    <h3 id="upTitle">업로드</h3>
+    <div id="catWrap" style="display:none">
+      <label>사진 분류</label>
+      <select id="upCat">
+        <option value="photo_worship">예배사진</option>
+        <option value="photo_dept">부서사진</option>
+        <option value="photo_activity">각종활동사진</option>
+      </select>
+    </div>
+    <label>파일 선택</label>
+    <div class="drop" id="drop" onclick="document.getElementById('file').click()">여기를 눌러 파일 선택</div>
+    <input type="file" id="file" multiple style="display:none" onchange="onPick()">
+    <div class="chosen" id="chosen"></div>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="ptxt" id="ptxt"></div>
+    <div class="row"><button class="b2" id="upCancel" onclick="closeModal('upModal')">취소</button><button class="b1" id="upGo" onclick="startUpload()">올리기</button></div>
+  </div>
+</div>
+
+<!-- 수정 모달 -->
+<div class="modal" id="edModal">
+  <div class="sheet">
+    <h3>수정</h3>
+    <label>파일 이름</label>
+    <input type="text" id="edName">
+    <div id="edCatWrap" style="display:none">
+      <label>사진 분류</label>
+      <select id="edCat">
+        <option value="photo_worship">예배사진</option>
+        <option value="photo_dept">부서사진</option>
+        <option value="photo_activity">각종활동사진</option>
+      </select>
+    </div>
+    <div class="row"><button class="b2" onclick="closeModal('edModal')">취소</button><button class="b1" onclick="saveEdit()">저장</button></div>
+  </div>
+</div>
+
+<!-- 삭제 모달 -->
+<div class="modal" id="dlModal">
+  <div class="sheet">
+    <h3>삭제할까요?</h3>
+    <div id="dlName" style="color:var(--gray);word-break:break-all"></div>
+    <div class="row"><button class="b2" onclick="closeModal('dlModal')">취소</button><button class="b3" onclick="doDelete()">삭제</button></div>
+  </div>
+</div>
+
+<!-- 사진 크게보기 -->
+<div id="lb">
+  <div class="top"><span id="lbName"></span><button onclick="closeLb()">닫기 ✕</button></div>
+  <div class="imgbox"><img id="lbImg" alt=""></div>
+  <div class="bot">
+    <button onclick="lbOpen()">원본 열기</button>
+    <button onclick="lbEdit()">수정</button>
+    <button onclick="lbDel()">삭제</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
+
+const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_activity:'각종활동사진'};
+const TITLES = {worship:'예배 자료', ministry:'사역 자료'};
+let PW = '', entered = '';
+let cur = 'worship';           // 현재 목록 키
+let photoTab = 'all';
+let data = {worship:null, ministry:null, photo:null};
+let target = null;             // 수정/삭제 대상 {item,key}
+let pickedFiles = [];
+let uploading = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 화면 전환 ---------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  if(id==='pin'){ entered=''; drawDots(); $('pinMsg').textContent=''; }
+}
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',2200); }
+function closeModal(id){ if(uploading && id==='upModal') return; $(id).classList.remove('on'); }
+
+/* ---------- API ---------- */
+async function api(action, extra){
+  const r = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify(Object.assign({action, pw:PW}, extra||{}))});
+  return r.json();
+}
+
+/* ---------- 비밀번호 ---------- */
+$('splash').addEventListener('click', () => show('pin'));
+(function buildPad(){
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  $('pad').innerHTML = keys.map(k => k===''?'<span></span>':`<button class="${k==='⌫'?'ghost':''}" data-k="${k}">${k}</button>`).join('');
+  $('pad').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    const k = b.dataset.k;
+    if(k==='⌫') entered = entered.slice(0,-1);
+    else if(entered.length<6) entered += k;
+    drawDots();
+    if(entered.length===6) tryLogin();
+  });
+})();
+function drawDots(){ [...$('dots').children].forEach((d,i)=>d.classList.toggle('f', i<entered.length)); }
+async function tryLogin(){
+  const pw = entered;
+  $('pinMsg').style.color='var(--gray)'; $('pinMsg').textContent='확인 중...';
+  PW = pw;
+  try{
+    const r = await api('login');
+    if(r.ok){ sessionStorage.setItem('pw', pw); enter(); }
+    else fail('비밀번호가 맞지 않습니다');
+  }catch(e){ fail('연결에 실패했습니다. 잠시 후 다시 시도해 주세요'); }
+}
+function fail(msg){
+  PW=''; entered=''; drawDots();
+  $('pinMsg').style.color='var(--red)'; $('pinMsg').textContent=msg;
+  $('dots').classList.remove('err'); void $('dots').offsetWidth; $('dots').classList.add('err');
+}
+function logout(){ sessionStorage.removeItem('pw'); PW=''; show('splash'); }
+
+/* 입장: 홈을 먼저 보여주고 모든 목록을 미리 불러와 이동 속도 극대화 */
+function enter(){
+  show('home');
+  loadCache();
+  ['worship','ministry','photo'].forEach(k => refresh(k));
+}
+function loadCache(){
+  try{ const c = JSON.parse(localStorage.getItem('wc_data')||'null'); if(c) data = Object.assign(data, c); }catch(e){}
+}
+function saveCache(){ try{ localStorage.setItem('wc_data', JSON.stringify(data)); }catch(e){} }
+async function refresh(key){
+  try{
+    const r = await api('list', {key});
+    if(r.ok){
+      data[key] = r.items; saveCache();
+      if($('list').classList.contains('on') && cur===key) renderList();
+      if($('photos').classList.contains('on') && key==='photo') renderPhotos();
+    }
+  }catch(e){}
+}
+
+/* ---------- 파일 목록 ---------- */
+function openList(key){
+  cur = key; $('listTitle').textContent = TITLES[key]; $('q').value='';
+  show('list'); renderList();
+}
+function fileIcon(m, n){
+  n = n.toLowerCase();
+  if(/^image/.test(m)) return '🖼️';
+  if(/^video/.test(m)) return '🎬';
+  if(/^audio/.test(m)) return '🎵';
+  if(/pdf/.test(m)) return '📕';
+  if(/\.(ppt|pptx|key)$/.test(n)) return '📊';
+  if(/\.(doc|docx|hwp|hwpx|txt)$/.test(n)) return '📄';
+  if(/\.(xls|xlsx|csv)$/.test(n)) return '📈';
+  if(/\.(zip|7z|rar)$/.test(n)) return '🗜️';
+  return '📎';
+}
+function fmtSize(b){ b=+b||0; if(b<1024) return b+'B'; if(b<1048576) return (b/1024).toFixed(0)+'KB'; if(b<1073741824) return (b/1048576).toFixed(1)+'MB'; return (b/1073741824).toFixed(2)+'GB'; }
+function fmtDate(ms){ const d=new Date(ms); return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'); }
+
+function renderList(){
+  const items = data[cur];
+  const body = $('listBody');
+  if(items===null){ body.innerHTML='<div class="empty">불러오는 중...</div>'; return; }
+  const q = $('q').value.trim().toLowerCase();
+  const arr = items.filter(i => !q || i.name.toLowerCase().includes(q));
+  if(!arr.length){ body.innerHTML='<div class="empty">'+(q?'검색 결과가 없습니다':'아직 올린 자료가 없습니다<br>아래 [업로드]를 눌러 올려 주세요')+'</div>'; return; }
+  body.innerHTML = arr.map(i => `
+    <div class="item">
+      <div class="fico">${fileIcon(i.mime,i.name)}</div>
+      <div class="info" onclick="openFile('${i.id}')"><b>${esc(i.name)}</b><small>${fmtDate(i.date)} · ${fmtSize(i.size)}</small></div>
+      <div class="acts">
+        <button onclick="dl('${i.id}')">받기</button>
+        <button onclick="askEdit('${i.id}')">수정</button>
+        <button class="del" onclick="askDel('${i.id}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+function openFile(id){ window.open('https://drive.google.com/file/d/'+id+'/view','_blank'); }
+function dl(id){ window.open('https://drive.google.com/uc?export=download&id='+id,'_blank'); }
+function findItem(id){
+  for(const k of ['worship','ministry','photo']){ const f=(data[k]||[]).find(i=>i.id===id); if(f) return {item:f,key:k}; }
+  return null;
+}
+
+/* ---------- 사진 ---------- */
+function openPhotos(){ show('photos'); renderPhotos(); }
+function renderPhotos(){
+  const tabs = [['all','전체'],['photo_worship','예배사진'],['photo_dept','부서사진'],['photo_activity','각종활동사진']];
+  $('tabs').innerHTML = tabs.map(t=>`<button class="${photoTab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
+  const items = data.photo;
+  const body = $('photoBody');
+  if(items===null){ body.innerHTML='<div class="empty">불러오는 중...</div>'; return; }
+  const arr = photoTab==='all' ? items : items.filter(i=>i.cat===photoTab);
+  if(!arr.length){ body.innerHTML='<div class="empty">아직 올린 사진이 없습니다<br>아래 [업로드]를 눌러 올려 주세요</div>'; return; }
+  body.innerHTML = '<div class="grid">'+arr.map(i=>`<div class="ph" onclick="openLb('${i.id}')"><img loading="lazy" decoding="async" src="https://drive.google.com/thumbnail?id=${i.id}&sz=w320" alt=""></div>`).join('')+'</div>';
+}
+function setTab(t){ photoTab=t; renderPhotos(); }
+
+let lbId=null;
+function openLb(id){
+  const f = findItem(id); if(!f) return; lbId=id;
+  $('lbName').textContent = f.item.name + ' · ' + (CATS[f.item.cat]||'');
+  $('lbImg').src = 'https://drive.google.com/thumbnail?id='+id+'&sz=w1600';
+  $('lb').classList.add('on');
+}
+function closeLb(){ $('lb').classList.remove('on'); $('lbImg').src=''; }
+function lbOpen(){ openFile(lbId); }
+function lbEdit(){ closeLb(); askEdit(lbId); }
+function lbDel(){ closeLb(); askDel(lbId); }
+
+/* ---------- 수정 / 삭제 ---------- */
+function askEdit(id){
+  target = findItem(id); if(!target) return;
+  $('edName').value = target.item.name;
+  const isPhoto = target.key==='photo';
+  $('edCatWrap').style.display = isPhoto?'block':'none';
+  if(isPhoto) $('edCat').value = target.item.cat;
+  $('edModal').classList.add('on');
+}
+async function saveEdit(){
+  const t = target; if(!t) return;
+  const name = $('edName').value.trim(); if(!name){ toast('이름을 입력해 주세요'); return; }
+  const newCat = t.key==='photo' ? $('edCat').value : null;
+  closeModal('edModal');
+  const old = {name:t.item.name, cat:t.item.cat};
+  t.item.name = name; if(newCat) t.item.cat = newCat;
+  renderAll(); toast('저장 중...');
+  try{
+    if(name!==old.name){ const r=await api('rename',{id:t.item.id,name,key:t.key}); if(!r.ok) throw 0; }
+    if(newCat && newCat!==old.cat){ const r=await api('move',{id:t.item.id,toKey:newCat}); if(!r.ok) throw 0; }
+    saveCache(); toast('수정되었습니다');
+  }catch(e){ t.item.name=old.name; t.item.cat=old.cat; renderAll(); toast('수정에 실패했습니다'); }
+}
+function askDel(id){
+  target = findItem(id); if(!target) return;
+  $('dlName').textContent = target.item.name;
+  $('dlModal').classList.add('on');
+}
+async function doDelete(){
+  const t = target; if(!t) return;
+  closeModal('dlModal');
+  const arr = data[t.key]; const idx = arr.indexOf(t.item);
+  arr.splice(idx,1); saveCache(); renderAll();
+  try{
+    const r = await api('delete',{id:t.item.id,key:t.key}); if(!r.ok) throw 0;
+    toast('삭제되었습니다');
+  }catch(e){ arr.splice(idx,0,t.item); saveCache(); renderAll(); toast('삭제에 실패했습니다'); }
+}
+function renderAll(){ if($('list').classList.contains('on')) renderList(); if($('photos').classList.contains('on')) renderPhotos(); }
+
+/* ---------- 업로드 ---------- */
+function openUpload(){
+  pickedFiles=[]; $('file').value=''; $('chosen').textContent='';
+  const isPhoto = $('photos').classList.contains('on');
+  $('catWrap').style.display = isPhoto?'block':'none';
+  if(isPhoto && photoTab!=='all') $('upCat').value = photoTab;
+  $('file').accept = isPhoto ? 'image/*' : '';
+  $('upTitle').textContent = isPhoto ? '사진 올리기' : (TITLES[cur]+' 올리기');
+  $('drop').textContent = isPhoto ? '여기를 눌러 사진 선택 (여러 장 가능)' : '여기를 눌러 파일 선택 (여러 개 가능)';
+  $('prog').style.display=$('ptxt').style.display='none'; $('prog').firstChild.style.width='0';
+  $('upGo').disabled=false; $('upCancel').disabled=false;
+  $('upModal').classList.add('on');
+}
+function onPick(){
+  pickedFiles = [...$('file').files];
+  $('chosen').innerHTML = pickedFiles.map(f=>esc(f.name)+' ('+fmtSize(f.size)+')').join('<br>');
+}
+
+/* 사진은 업로드 전에 자동으로 줄여서 훨씬 빠르게 */
+async function shrink(file){
+  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(file.type) || file.size < 400*1024) return file;
+  try{
+    const bmp = await createImageBitmap(file);
+    const MAX = 2400, sc = Math.min(1, MAX/Math.max(bmp.width,bmp.height));
+    const c = document.createElement('canvas'); c.width=Math.round(bmp.width*sc); c.height=Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+    if(!blob || blob.size>=file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/,'')+'.jpg', {type:'image/jpeg'});
+  }catch(e){ return file; }
+}
+
+function putFile(url, file, onProg){
+  return new Promise((res,rej)=>{
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.upload.onprogress = e => { if(e.lengthComputable) onProg(e.loaded); };
+    x.onload = () => { if(x.status>=200 && x.status<300){ try{res(JSON.parse(x.responseText));}catch(e){rej('parse');} } else rej('http '+x.status); };
+    x.onerror = () => rej('network');
+    x.send(file);
+  });
+}
+
+async function startUpload(){
+  if(!pickedFiles.length){ toast('파일을 먼저 선택해 주세요'); return; }
+  const isPhoto = $('photos').classList.contains('on');
+  const key = isPhoto ? $('upCat').value : cur;
+  const listKey = isPhoto ? 'photo' : cur;
+  uploading = true; $('upGo').disabled=true; $('upCancel').disabled=true;
+  $('prog').style.display=$('ptxt').style.display='block';
+
+  const files = isPhoto ? await Promise.all(pickedFiles.map(shrink)) : pickedFiles;
+  const total = files.reduce((s,f)=>s+f.size,0) || 1;
+  const loaded = new Array(files.length).fill(0);
+  let done = 0, failed = 0, next = 0;
+  const upd = () => {
+    const sum = loaded.reduce((a,b)=>a+b,0);
+    $('prog').firstChild.style.width = Math.min(100, sum/total*100)+'%';
+    $('ptxt').textContent = done+' / '+files.length+' 완료'+(failed?' (실패 '+failed+')':'');
+  };
+  upd();
+
+  async function worker(){
+    while(next < files.length){
+      const i = next++; const f = files[i];
+      try{
+        const mime = f.type || 'application/octet-stream';
+        const init = await api('initUpload',{key,name:f.name,mime,origin:location.origin});
+        if(!init.ok) throw init.error;
+        const meta = await putFile(init.uploadUrl, f, l => { loaded[i]=l; upd(); });
+        loaded[i] = f.size;
+        if(!data[listKey]) data[listKey]=[];
+        data[listKey].unshift({id:meta.id, name:meta.name||f.name, mime:meta.mimeType||mime, size:f.size, date:Date.now(), cat:key});
+        done++; renderAll(); upd();
+      }catch(e){ failed++; loaded[i]=f.size; upd(); }
+    }
+  }
+  // 여러 파일은 3개씩 동시에 올림
+  await Promise.all([worker(),worker(),worker()].slice(0, Math.min(3, files.length)));
+
+  api('finalize',{key}).then(()=>refresh(listKey)).catch(()=>{});
+  saveCache(); uploading=false;
+  $('upModal').classList.remove('on');
+  toast(failed ? ('완료 '+done+'개 / 실패 '+failed+'개') : done+'개 업로드 완료');
+}
+
+/* 자동 입장 유지 (같은 탭에서 새로고침 시) */
+(function init(){
+  const pw = sessionStorage.getItem('pw');
+  if(pw){ PW = pw; enter(); }
+})();
+</script>
+</body>
+</html>
