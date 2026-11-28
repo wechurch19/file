@@ -67,7 +67,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;margin-bottom:12px;background:#fff;font-family:inherit}
 .item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,50,100,.05)}
 .fico{width:44px;height:44px;border-radius:12px;background:var(--sky);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
-.info{flex:1;min-width:0;cursor:pointer}
+.info{flex:1;min-width:0}
 .info b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info small{color:var(--gray);font-size:12px}
 .acts{display:flex;gap:6px;flex-shrink:0}
@@ -253,7 +253,6 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="imgbox" id="lbBox"><button class="nav l" onclick="lbNav(-1)">‹</button><img id="lbImg" alt=""><button class="nav r" onclick="lbNav(1)">›</button></div>
   <div id="lbCnt"></div>
   <div class="bot">
-    <button onclick="lbOpen()">원본 열기</button>
     <button onclick="lbDl()">다운로드</button>
     <button onclick="lbEdit()">수정</button>
     <button onclick="lbDel()">삭제</button>
@@ -263,7 +262,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <script>
 /* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLD9IP1EqOI8fzx8Vr9R_Y8aSITTUcbwhjnOIUJJV2xPhXAwcWfrgXUDpZvhWmdwQ3dg/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
 const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_special:'특별사진'};
 const DEPTS = ['유아부','어린이부','청소년부','청년부','장년부'];
@@ -417,7 +416,7 @@ function renderList(){
   body.innerHTML = arr.map(i => `
     <div class="item">
       <div class="fico">${fileIcon(i.mime,i.name)}</div>
-      <div class="info" onclick="openFile('${i.id}')"><b>${esc(i.name)}</b><small>${fmtDate(i.date)} · ${fmtSize(i.size)}</small></div>
+      <div class="info"><b>${esc(i.name)}</b><small>${fmtDate(i.date)} · ${fmtSize(i.size)}</small></div>
       <div class="acts">
         <button onclick="dl('${i.id}')">받기</button>
         <button onclick="askEdit('${i.id}')">수정</button>
@@ -495,7 +494,6 @@ function lbNav(d){ const n=lbIdx+d; if(n<0||n>=lbList.length) return; lbIdx=n; l
   });
 })();
 function closeLb(){ $('lb').classList.remove('on'); $('lbImg').src=''; }
-function lbOpen(){ openFile(lbId); }
 async function lbDl(){
   const f = findItem(lbId); if(!f || dlBusy) return;
   dlBusy = true; toast('다운로드 준비 중...');
@@ -643,13 +641,13 @@ function onPick(){
 
 /* 사진은 업로드 전에 자동으로 줄여서 훨씬 빠르게 */
 async function shrink(file){
-  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(file.type) || file.size < 400*1024) return file;
+  if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(file.type) || file.size < 600*1024) return file;
   try{
     const bmp = await createImageBitmap(file);
-    const MAX = 2400, sc = Math.min(1, MAX/Math.max(bmp.width,bmp.height));
+    const MAX = 2560, sc = Math.min(1, MAX/Math.max(bmp.width,bmp.height));
     const c = document.createElement('canvas'); c.width=Math.round(bmp.width*sc); c.height=Math.round(bmp.height*sc);
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+    const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));
     if(!blob || blob.size>=file.size) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/,'')+'.jpg', {type:'image/jpeg'});
   }catch(e){ return file; }
@@ -749,7 +747,7 @@ async function geSave(){
   let r = {done:0, failed:0};
   if(ge.adds.length){
     $('geTxt').textContent = '사진 올리는 중...';
-    const files = await Promise.all(ge.adds.map(a=>shrink(a.file)));
+    const files = ge.adds.map(a=>shrink(a.file));
     const base = ids.length ? 50 : 0;
     r = await uploadBatch(files, ge.cat, ge.desc, 'photo', (pct,d,f,n)=>{
       $('geBar').style.width = (base + pct*(100-base)/100)+'%';
