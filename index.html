@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="자료공유">
 <style>
 :root{--blue:#0067AC;--blue-d:#004F85;--sky:#E8F3FB;--ink:#1B2733;--gray:#6B7885;--line:#E3E8ED;--bg:#F4F7FA;--red:#D93B3B}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg)}
 button{font-family:inherit;cursor:pointer;border:0}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
@@ -89,6 +90,9 @@ button{font-family:inherit;cursor:pointer;border:0}
 .modal.on{display:flex}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto}
 @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
+.sel3{display:flex;gap:8px}.sel3 select{flex:1;min-width:0}
+.gh{font-size:15px;font-weight:700;margin:14px 2px 8px;color:var(--ink)}.gh small{color:var(--gray);font-weight:400;margin-left:4px}
+#subtabs .tabs button{padding:7px 13px;font-size:13px}
 .sheet h3{margin:0 0 16px;font-size:19px}
 .sheet label{display:block;font-size:13px;color:var(--gray);margin:14px 0 6px}
 .sheet input[type=text],.sheet select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
@@ -144,7 +148,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <div class="hello"><b>무엇을 찾으세요?</b><span>항목을 선택해 주세요</span></div>
     <div class="inner"><div class="menu">
       <button class="mcard" onclick="openList('worship')"><div class="mico">🙏</div><div><b>예배 자료</b><small>PPT · PDF · 이미지 · 음악 · 영상</small></div><span class="arr">›</span></button>
-      <button class="mcard" onclick="openPhotos()"><div class="mico">📷</div><div><b>사진 자료</b><small>예배사진 · 부서사진 · 각종활동사진</small></div><span class="arr">›</span></button>
+      <button class="mcard" onclick="openPhotos()"><div class="mico">📷</div><div><b>사진 자료</b><small>예배사진 · 부서사진 · 특별사진</small></div><span class="arr">›</span></button>
       <button class="mcard" onclick="openList('ministry')"><div class="mico">📁</div><div><b>사역 자료</b><small>사역에 필요한 모든 파일</small></div><span class="arr">›</span></button>
     </div></div>
   </div>
@@ -166,6 +170,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="bar"><button onclick="show('home')">‹ 뒤로</button><h2>사진 자료</h2></div>
   <div class="wrap"><div class="inner">
     <div class="tabs" id="tabs"></div>
+    <div id="subtabs"></div>
     <div id="photoBody"></div>
     <div style="height:90px"></div>
   </div></div>
@@ -176,14 +181,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div class="modal" id="upModal">
   <div class="sheet">
     <h3 id="upTitle">업로드</h3>
-    <div id="catWrap" style="display:none">
-      <label>사진 분류</label>
-      <select id="upCat">
-        <option value="photo_worship">예배사진</option>
-        <option value="photo_dept">부서사진</option>
-        <option value="photo_activity">각종활동사진</option>
-      </select>
-    </div>
+    <div id="catWrap" style="display:none"></div>
     <label>파일 선택</label>
     <div class="drop" id="drop" onclick="document.getElementById('file').click()">여기를 눌러 파일 선택</div>
     <input type="file" id="file" multiple style="display:none" onchange="onPick()">
@@ -200,14 +198,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <h3>수정</h3>
     <label>파일 이름</label>
     <input type="text" id="edName">
-    <div id="edCatWrap" style="display:none">
-      <label>사진 분류</label>
-      <select id="edCat">
-        <option value="photo_worship">예배사진</option>
-        <option value="photo_dept">부서사진</option>
-        <option value="photo_activity">각종활동사진</option>
-      </select>
-    </div>
+    <div id="edCatWrap" style="display:none"></div>
     <div class="row"><button class="b2" onclick="closeModal('edModal')">취소</button><button class="b1" onclick="saveEdit()">저장</button></div>
   </div>
 </div>
@@ -235,9 +226,51 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <script>
 /* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMVywJIUoX2XVvIV7cvWqQBvVdmfuogZQSQTZdgs6UjczxzsdM8a0I_i5sHS0EnevX1Q/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
-const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_activity:'각종활동사진'};
+const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_special:'특별사진'};
+const DEPTS = ['유아부','어린이부','청소년부','청년부','장년부'];
+const WK = ['','첫째','둘째','셋째','넷째','다섯째'];
+let deptSub = 'all';
+function parseMeta(s){ try{ return s?JSON.parse(s):{}; }catch(e){ return {}; } }
+function labelOf(i){
+  const m = parseMeta(i.desc);
+  if(i.cat==='photo_worship' && m.y) return m.y+'년 '+m.m+'월 '+WK[m.w]+'주일';
+  if(i.cat==='photo_dept') return (m.d?m.d+' · ':'')+(m.t||'');
+  return m.t||'';
+}
+function lastSunday(){ const d=new Date(); d.setDate(d.getDate()-d.getDay()); return d; }
+function photoFormHTML(p){
+  return '<label>사진 분류</label><select id="'+p+'Cat" onchange="drawMeta(\''+p+'\')"><option value="photo_worship">예배사진</option><option value="photo_dept">부서사진</option><option value="photo_special">특별사진</option></select><div id="'+p+'Meta"></div>';
+}
+function drawMeta(p, meta){
+  meta = meta||{};
+  const cat = $(p+'Cat').value; let h='';
+  if(cat==='photo_worship'){
+    const s=lastSunday(), ny=new Date().getFullYear();
+    const y=meta.y||s.getFullYear(), m=meta.m||(s.getMonth()+1), w=meta.w||Math.ceil(s.getDate()/7);
+    let yo='',mo='',wo='';
+    for(let i=ny-3;i<=ny+1;i++) yo+='<option value="'+i+'"'+(i===y?' selected':'')+'>'+i+'년</option>';
+    for(let i=1;i<=12;i++) mo+='<option value="'+i+'"'+(i===m?' selected':'')+'>'+i+'월</option>';
+    for(let i=1;i<=5;i++) wo+='<option value="'+i+'"'+(i===w?' selected':'')+'>'+WK[i]+'주일</option>';
+    h='<label>주일예배 (몇 년 몇 월 몇째 주일)</label><div class="sel3"><select id="'+p+'Y">'+yo+'</select><select id="'+p+'M">'+mo+'</select><select id="'+p+'W">'+wo+'</select></div>';
+  }else{
+    if(cat==='photo_dept'){
+      h+='<label>부서</label><select id="'+p+'D">'+DEPTS.map(d=>'<option'+(meta.d===d?' selected':'')+'>'+d+'</option>').join('')+'</select>';
+    }
+    h+='<label>제목</label><input type="text" id="'+p+'T" placeholder="제목을 입력하세요" value="'+esc(meta.t||'')+'">';
+  }
+  $(p+'Meta').innerHTML=h;
+}
+function readMeta(p){
+  const cat = $(p+'Cat').value;
+  if(cat==='photo_worship') return {y:+$(p+'Y').value, m:+$(p+'M').value, w:+$(p+'W').value};
+  const t = $(p+'T').value.trim();
+  if(!t){ toast('제목을 입력해 주세요'); return null; }
+  if(cat==='photo_dept') return {d:$(p+'D').value, t};
+  return {t};
+}
+document.addEventListener('dblclick', e => e.preventDefault());
 const TITLES = {worship:'예배 자료', ministry:'사역 자료'};
 let PW = '', entered = '';
 let cur = 'worship';           // 현재 목록 키
@@ -365,21 +398,36 @@ function findItem(id){
 /* ---------- 사진 ---------- */
 function openPhotos(){ show('photos'); renderPhotos(); }
 function renderPhotos(){
-  const tabs = [['all','전체'],['photo_worship','예배사진'],['photo_dept','부서사진'],['photo_activity','각종활동사진']];
+  const tabs = [['all','전체'],['photo_worship','예배사진'],['photo_dept','부서사진'],['photo_special','특별사진']];
   $('tabs').innerHTML = tabs.map(t=>`<button class="${photoTab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
+  $('subtabs').innerHTML = photoTab==='photo_dept'
+    ? '<div class="tabs">'+['all'].concat(DEPTS).map(d=>`<button class="${deptSub===d?'on':''}" onclick="setSub('${d}')">${d==='all'?'전체 부서':d}</button>`).join('')+'</div>' : '';
   const items = data.photo;
   const body = $('photoBody');
   if(items===null){ body.innerHTML='<div class="empty">불러오는 중...</div>'; return; }
-  const arr = photoTab==='all' ? items : items.filter(i=>i.cat===photoTab);
+  let arr = photoTab==='all' ? items : items.filter(i=>i.cat===photoTab);
+  if(photoTab==='photo_dept' && deptSub!=='all') arr = arr.filter(i=>parseMeta(i.desc).d===deptSub);
   if(!arr.length){ body.innerHTML='<div class="empty">아직 올린 사진이 없습니다<br>아래 [업로드]를 눌러 올려 주세요</div>'; return; }
-  body.innerHTML = '<div class="grid">'+arr.map(i=>`<div class="ph" onclick="openLb('${i.id}')"><img loading="lazy" decoding="async" src="https://drive.google.com/thumbnail?id=${i.id}&sz=w320" alt=""></div>`).join('')+'</div>';
+  const groups = new Map();
+  arr.forEach(i=>{
+    const g = (photoTab==='all' ? (CATS[i.cat]||'')+' · ' : '') + (labelOf(i)||'제목 없음');
+    if(!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(i);
+  });
+  let h='';
+  groups.forEach((list,g)=>{
+    h += '<div class="gh">'+esc(g)+'<small>'+list.length+'장</small></div><div class="grid">'+
+      list.map(i=>`<div class="ph" onclick="openLb('${i.id}')"><img loading="lazy" decoding="async" src="https://drive.google.com/thumbnail?id=${i.id}&sz=w320" alt=""></div>`).join('')+'</div>';
+  });
+  body.innerHTML = h;
 }
-function setTab(t){ photoTab=t; renderPhotos(); }
+function setTab(t){ photoTab=t; deptSub='all'; renderPhotos(); }
+function setSub(d){ deptSub=d; renderPhotos(); }
 
 let lbId=null;
 function openLb(id){
   const f = findItem(id); if(!f) return; lbId=id;
-  $('lbName').textContent = f.item.name + ' · ' + (CATS[f.item.cat]||'');
+  $('lbName').textContent = (CATS[f.item.cat]||'') + (labelOf(f.item)?' · '+labelOf(f.item):'');
   $('lbImg').src = 'https://drive.google.com/thumbnail?id='+id+'&sz=w1600';
   $('lb').classList.add('on');
 }
@@ -393,23 +441,32 @@ function askEdit(id){
   target = findItem(id); if(!target) return;
   $('edName').value = target.item.name;
   const isPhoto = target.key==='photo';
-  $('edCatWrap').style.display = isPhoto?'block':'none';
-  if(isPhoto) $('edCat').value = target.item.cat;
+  const w = $('edCatWrap'); w.style.display = isPhoto?'block':'none';
+  if(isPhoto){
+    w.innerHTML = photoFormHTML('ed');
+    $('edCat').value = CATS[target.item.cat] ? target.item.cat : 'photo_worship';
+    drawMeta('ed', parseMeta(target.item.desc));
+  }
   $('edModal').classList.add('on');
 }
 async function saveEdit(){
   const t = target; if(!t) return;
   const name = $('edName').value.trim(); if(!name){ toast('이름을 입력해 주세요'); return; }
-  const newCat = t.key==='photo' ? $('edCat').value : null;
+  let newCat=null, newDesc=null;
+  if(t.key==='photo'){
+    const m = readMeta('ed'); if(!m) return;
+    newCat = $('edCat').value; newDesc = JSON.stringify(m);
+  }
   closeModal('edModal');
-  const old = {name:t.item.name, cat:t.item.cat};
-  t.item.name = name; if(newCat) t.item.cat = newCat;
+  const old = {name:t.item.name, cat:t.item.cat, desc:t.item.desc||''};
+  t.item.name = name; if(newCat){ t.item.cat = newCat; t.item.desc = newDesc; }
   renderAll(); toast('저장 중...');
   try{
     if(name!==old.name){ const r=await api('rename',{id:t.item.id,name,key:t.key}); if(!r.ok) throw 0; }
+    if(newDesc!==null && newDesc!==old.desc){ const r=await api('meta',{id:t.item.id,desc:newDesc}); if(!r.ok) throw 0; }
     if(newCat && newCat!==old.cat){ const r=await api('move',{id:t.item.id,toKey:newCat}); if(!r.ok) throw 0; }
     saveCache(); toast('수정되었습니다');
-  }catch(e){ t.item.name=old.name; t.item.cat=old.cat; renderAll(); toast('수정에 실패했습니다'); }
+  }catch(e){ t.item.name=old.name; t.item.cat=old.cat; t.item.desc=old.desc; renderAll(); toast('수정에 실패했습니다'); }
 }
 function askDel(id){
   target = findItem(id); if(!target) return;
@@ -432,8 +489,13 @@ function renderAll(){ if($('list').classList.contains('on')) renderList(); if($(
 function openUpload(){
   pickedFiles=[]; $('file').value=''; $('chosen').textContent='';
   const isPhoto = $('photos').classList.contains('on');
-  $('catWrap').style.display = isPhoto?'block':'none';
-  if(isPhoto && photoTab!=='all') $('upCat').value = photoTab;
+  const cw = $('catWrap'); cw.style.display = isPhoto?'block':'none';
+  if(isPhoto){
+    cw.innerHTML = photoFormHTML('up');
+    const c = photoTab==='all' ? 'photo_worship' : photoTab;
+    $('upCat').value = c;
+    drawMeta('up', (c==='photo_dept' && deptSub!=='all') ? {d:deptSub} : null);
+  }
   $('file').accept = isPhoto ? 'image/*' : '';
   $('upTitle').textContent = isPhoto ? '사진 올리기' : (TITLES[cur]+' 올리기');
   $('drop').textContent = isPhoto ? '여기를 눌러 사진 선택 (여러 장 가능)' : '여기를 눌러 파일 선택 (여러 개 가능)';
@@ -475,6 +537,8 @@ async function startUpload(){
   if(!pickedFiles.length){ toast('파일을 먼저 선택해 주세요'); return; }
   const isPhoto = $('photos').classList.contains('on');
   const key = isPhoto ? $('upCat').value : cur;
+  let desc = '';
+  if(isPhoto){ const m = readMeta('up'); if(!m) return; desc = JSON.stringify(m); }
   const listKey = isPhoto ? 'photo' : cur;
   uploading = true; $('upGo').disabled=true; $('upCancel').disabled=true;
   $('prog').style.display=$('ptxt').style.display='block';
@@ -495,12 +559,12 @@ async function startUpload(){
       const i = next++; const f = files[i];
       try{
         const mime = f.type || 'application/octet-stream';
-        const init = await api('initUpload',{key,name:f.name,mime,origin:location.origin});
+        const init = await api('initUpload',{key,name:f.name,mime,origin:location.origin,desc});
         if(!init.ok) throw init.error;
         const meta = await putFile(init.uploadUrl, f, l => { loaded[i]=l; upd(); });
         loaded[i] = f.size;
         if(!data[listKey]) data[listKey]=[];
-        data[listKey].unshift({id:meta.id, name:meta.name||f.name, mime:meta.mimeType||mime, size:f.size, date:Date.now(), cat:key});
+        data[listKey].unshift({id:meta.id, name:meta.name||f.name, mime:meta.mimeType||mime, size:f.size, date:Date.now(), cat:key, desc:desc});
         done++; renderAll(); upd();
       }catch(e){ failed++; loaded[i]=f.size; upd(); }
     }
