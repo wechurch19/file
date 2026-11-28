@@ -91,7 +91,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto}
 @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
 .sel3{display:flex;gap:8px}.sel3 select{flex:1;min-width:0}
-.gh{font-size:15px;font-weight:700;margin:14px 2px 8px;color:var(--ink)}.gh small{color:var(--gray);font-weight:400;margin-left:4px}
+.gh{font-size:15px;font-weight:700;margin:14px 2px 8px;color:var(--ink);display:flex;align-items:center;gap:6px}.gh small{color:var(--gray);font-weight:400}
+.gdl{margin-left:auto;background:var(--sky);color:var(--blue);border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap}.gdl:active{background:#cfe6f6}
 #subtabs .tabs button{padding:7px 13px;font-size:13px}
 .sheet h3{margin:0 0 16px;font-size:19px}
 .sheet label{display:block;font-size:13px;color:var(--gray);margin:14px 0 6px}
@@ -212,12 +213,24 @@ button{font-family:inherit;cursor:pointer;border:0}
   </div>
 </div>
 
+<!-- 일괄 다운로드 진행 -->
+<div class="modal" id="dgModal">
+  <div class="sheet">
+    <h3>사진 일괄다운</h3>
+    <div id="dgTitle" style="color:var(--gray);word-break:break-all"></div>
+    <div class="prog" style="display:block"><i id="dgBar"></i></div>
+    <div class="ptxt" style="display:block" id="dgTxt"></div>
+    <div style="font-size:12px;color:var(--gray);text-align:center;margin-top:10px">창을 닫지 말고 잠시 기다려 주세요</div>
+  </div>
+</div>
+
 <!-- 사진 크게보기 -->
 <div id="lb">
   <div class="top"><span id="lbName"></span><button onclick="closeLb()">닫기 ✕</button></div>
   <div class="imgbox"><img id="lbImg" alt=""></div>
   <div class="bot">
     <button onclick="lbOpen()">원본 열기</button>
+    <button onclick="lbDl()">다운로드</button>
     <button onclick="lbEdit()">수정</button>
     <button onclick="lbDel()">삭제</button>
   </div>
@@ -226,7 +239,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <script>
 /* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlf1Z-UWskeQWbzM5bSUn7lV_3meofh8aP4PAfXFdXtkFYuWFgf30zAtIjVzp6dSvh1w/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
 const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_special:'특별사진'};
 const DEPTS = ['유아부','어린이부','청소년부','청년부','장년부'];
@@ -414,9 +427,10 @@ function renderPhotos(){
     if(!groups.has(g)) groups.set(g, []);
     groups.get(g).push(i);
   });
-  let h='';
+  let h=''; curGroups=[];
   groups.forEach((list,g)=>{
-    h += '<div class="gh">'+esc(g)+'<small>'+list.length+'장</small></div><div class="grid">'+
+    const gi = curGroups.push({title:g, list}) - 1;
+    h += '<div class="gh"><span>'+esc(g)+'</span><small>'+list.length+'장</small><button class="gdl" onclick="dlGroup('+gi+')">⬇ 사진 일괄다운</button></div><div class="grid">'+
       list.map(i=>`<div class="ph" onclick="openLb('${i.id}')"><img loading="lazy" decoding="async" src="https://drive.google.com/thumbnail?id=${i.id}&sz=w320" alt=""></div>`).join('')+'</div>';
   });
   body.innerHTML = h;
@@ -433,8 +447,78 @@ function openLb(id){
 }
 function closeLb(){ $('lb').classList.remove('on'); $('lbImg').src=''; }
 function lbOpen(){ openFile(lbId); }
+async function lbDl(){
+  const f = findItem(lbId); if(!f || dlBusy) return;
+  dlBusy = true; toast('다운로드 준비 중...');
+  const u = await fetchPhoto(lbId);
+  dlBusy = false;
+  if(!u){ toast('다운로드에 실패했습니다'); return; }
+  const url = URL.createObjectURL(new Blob([u],{type:f.item.mime||'image/jpeg'})), a = document.createElement('a');
+  a.href = url; a.download = f.item.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast('다운로드되었습니다');
+}
 function lbEdit(){ closeLb(); askEdit(lbId); }
 function lbDel(){ closeLb(); askDel(lbId); }
+
+/* ---------- 사진 일괄 다운로드 (ZIP) ---------- */
+let curGroups = [], dlBusy = false;
+const CRC = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let offset=0, cdSize=0;
+  const d=new Date(), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(), tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint16(10,tm,true); lh.setUint16(12,dt,true); lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true);
+    parts.push(lh.buffer,nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint16(12,tm,true); ch.setUint16(14,dt,true); ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint32(42,offset,true);
+    central.push(ch.buffer,nm); cdSize+=46+nm.length; offset+=30+nm.length+sz;
+  });
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cdSize,true); e.setUint32(16,offset,true);
+  return new Blob(parts.concat(central,[e.buffer]),{type:'application/zip'});
+}
+async function fetchPhoto(id){
+  for(let t=0;t<2;t++){
+    try{ const r=await api('getFile',{id}); if(r.ok){ const b=atob(r.b64), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; } }catch(e){}
+  }
+  return null;
+}
+async function dlGroup(gi){
+  const g = curGroups[gi]; if(!g || dlBusy) return;
+  dlBusy = true;
+  const list = g.list, out = new Array(list.length); let done = 0, fail = 0, next = 0;
+  $('dgTitle').textContent = g.title; $('dgModal').classList.add('on');
+  const upd = () => { $('dgBar').style.width = (done/list.length*100)+'%'; $('dgTxt').textContent = done+' / '+list.length+(fail?' (실패 '+fail+')':''); };
+  upd();
+  async function w(){
+    while(next<list.length){
+      const i=next++; const u=await fetchPhoto(list[i].id);
+      if(u) out[i]={name:list[i].name,data:u}; else fail++;
+      done++; upd();
+    }
+  }
+  await Promise.all([w(),w(),w()]);
+  const used = {}, files = [];
+  out.forEach(f=>{
+    if(!f) return;
+    let n=f.name; if(used[n]){ const k=++used[n]; const p=n.lastIndexOf('.'); n = p>0 ? n.slice(0,p)+' ('+k+')'+n.slice(p) : n+' ('+k+')'; } else used[n]=1;
+    files.push({name:n,data:f.data});
+  });
+  $('dgModal').classList.remove('on'); dlBusy = false;
+  if(!files.length){ toast('다운로드에 실패했습니다'); return; }
+  const blob = makeZip(files), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = g.title.replace(/[\\/:*?"<>|]/g,'_')+'.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast(files.length+'장 다운로드'+(fail?' (실패 '+fail+'장)':' 완료'));
+}
 
 /* ---------- 수정 / 삭제 ---------- */
 function askEdit(id){
