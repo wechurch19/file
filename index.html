@@ -239,7 +239,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <script>
 /* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyWPizJH0ms21eZaYALZ6NF1r0o6iZ26-dEEAmz59WVIDUFIWiuc8s0lSZXK1qE8fo9oQ/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
 const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_special:'특별사진'};
 const DEPTS = ['유아부','어린이부','청소년부','청년부','장년부'];
@@ -332,7 +332,7 @@ async function tryLogin(){
   try{
     const r = await api('login');
     if(r.ok){ sessionStorage.setItem('pw', pw); enter(); }
-    else fail('비밀번호가 맞지 않습니다');
+    else fail(r.ver ? '비밀번호가 맞지 않습니다' : '서버가 이전 버전입니다. 앱스스크립트를 새 버전으로 다시 배포해 주세요');
   }catch(e){ fail('연결에 실패했습니다. 잠시 후 다시 시도해 주세요'); }
 }
 function fail(msg){
