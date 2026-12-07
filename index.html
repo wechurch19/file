@@ -92,7 +92,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
 .sel3{display:flex;gap:8px}.sel3 select{flex:1;min-width:0}
 .gh{font-size:15px;font-weight:700;margin:14px 2px 8px;color:var(--ink);display:flex;align-items:center;gap:6px}.gh small{color:var(--gray);font-weight:400}
-.gh{flex-wrap:wrap}.gbtn{margin-left:auto;display:flex;gap:6px}.gdl{background:var(--sky);color:var(--blue);border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap}.gdl:active{background:#cfe6f6}
+.gh{flex-wrap:wrap}.gbtn{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.gdl.red{background:#FDECEC;color:var(--red)}.gdl.red:active{background:#f8d4d4}.gdl{background:var(--sky);color:var(--blue);border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap}.gdl:active{background:#cfe6f6}
 #subtabs .tabs button{padding:7px 13px;font-size:13px}
 .sheet h3{margin:0 0 16px;font-size:19px}
 .sheet label{display:block;font-size:13px;color:var(--gray);margin:14px 0 6px}
@@ -236,6 +237,18 @@ button{font-family:inherit;cursor:pointer;border:0}
   </div>
 </div>
 
+<!-- 사진 일괄 삭제 -->
+<div class="modal" id="gdModal">
+  <div class="sheet">
+    <h3>사진을 모두 삭제할까요?</h3>
+    <div id="gdName" style="color:var(--ink);font-weight:700;word-break:break-all"></div>
+    <div style="font-size:13px;color:var(--gray);margin-top:8px">이 제목의 사진이 전부 삭제됩니다. 삭제한 사진은 구글 드라이브 휴지통으로 이동합니다.</div>
+    <div class="prog" id="gdProg"><i id="gdBar"></i></div>
+    <div class="ptxt" id="gdTxt"></div>
+    <div class="row"><button class="b2" id="gdCancel" onclick="gdClose()">취소</button><button class="b3" id="gdOk" onclick="gdGo()">모두 삭제</button></div>
+  </div>
+</div>
+
 <!-- 일괄 다운로드 진행 -->
 <div class="modal" id="dgModal">
   <div class="sheet">
@@ -262,7 +275,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <script>
 /* ★★★ 앱스스크립트 배포 후 나오는 웹 앱 URL을 여기에 붙여넣으세요 ★★★ */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxRUnRxfGvyfPPrqahYmP53sZnbfVsley7KNJrvMU3gnE7WYchWfFPd_fLRzoRaoLHhSw/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
 const CATS = {photo_worship:'예배사진', photo_dept:'부서사진', photo_special:'특별사진'};
 const DEPTS = ['유아부','어린이부','청소년부','청년부','장년부'];
@@ -453,7 +466,7 @@ function renderPhotos(){
   let h=''; curGroups=[];
   groups.forEach((list,g)=>{
     const gi = curGroups.push({title:g, list}) - 1;
-    h += '<div class="gh"><span>'+esc(g)+'</span><small>'+list.length+'장</small><div class="gbtn"><button class="gdl" onclick="dlGroup('+gi+')">⬇ 사진 일괄다운</button><button class="gdl" onclick="editGroup('+gi+')">✎ 사진 수정</button></div></div><div class="grid">'+
+    h += '<div class="gh"><span>'+esc(g)+'</span><small>'+list.length+'장</small><div class="gbtn"><button class="gdl" onclick="dlGroup('+gi+')">⬇ 사진 일괄다운</button><button class="gdl" onclick="editGroup('+gi+')">✎ 사진 수정</button><button class="gdl red" onclick="delGroup('+gi+')">🗑 사진 일괄삭제</button></div></div><div class="grid">'+
       list.map(i=>`<div class="ph" onclick="openLb('${i.id}',${gi})"><img loading="lazy" decoding="async" src="https://drive.google.com/thumbnail?id=${i.id}&sz=w320" alt=""></div>`).join('')+'</div>';
   });
   body.innerHTML = h;
@@ -690,6 +703,39 @@ async function uploadBatch(files, key, desc, listKey, onUpd){
   api('finalize',{key}).then(()=>refresh(listKey)).catch(()=>{});
   saveCache();
   return {done, failed};
+}
+
+/* ---------- 사진 일괄 삭제 (제목별 묶음 전체) ---------- */
+let gd = null, gdBusy = false;
+function delGroup(gi){
+  const g = curGroups[gi]; if(!g || gdBusy) return;
+  gd = g; $('gdName').textContent = g.title+' · '+g.list.length+'장';
+  $('gdProg').style.display = $('gdTxt').style.display = 'none'; $('gdBar').style.width = '0';
+  $('gdOk').disabled = false; $('gdCancel').disabled = false;
+  $('gdModal').classList.add('on');
+}
+function gdClose(){ if(gdBusy) return; $('gdModal').classList.remove('on'); gd = null; }
+async function gdGo(){
+  if(!gd || gdBusy) return;
+  gdBusy = true; $('gdOk').disabled = true; $('gdCancel').disabled = true;
+  $('gdProg').style.display = $('gdTxt').style.display = 'block';
+  const ids = gd.list.map(i=>i.id); let done = 0, fail = 0, ni = 0;
+  const upd = () => { $('gdBar').style.width = (done/ids.length*100)+'%'; $('gdTxt').textContent = done+' / '+ids.length+(fail?' (실패 '+fail+')':''); };
+  upd();
+  async function w(){
+    while(ni < ids.length){
+      const id = ids[ni++];
+      try{
+        const r = await api('delete',{id,key:'photo'}); if(!r.ok) throw 0;
+        const idx = data.photo.findIndex(i=>i.id===id); if(idx>-1) data.photo.splice(idx,1);
+      }catch(e){ fail++; }
+      done++; upd();
+    }
+  }
+  await Promise.all([w(),w(),w()].slice(0, Math.min(3, ids.length)));
+  saveCache(); renderAll();
+  gdBusy = false; $('gdModal').classList.remove('on'); gd = null;
+  toast(fail ? ((ids.length-fail)+'장 삭제 (실패 '+fail+'장)') : ids.length+'장 삭제되었습니다');
 }
 
 /* ---------- 사진 수정 (제목별 묶음: 삭제·추가 후 저장) ---------- */
